@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Corazón Atómico</title>
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+    font-family:'Segoe UI', sans-serif;
+}
+canvas{
+    position:absolute;
+    top:0;
+    left:0;
+}
+.text{
+    position:absolute;
+    width:100%;
+    text-align:center;
+    top:18%;
+    font-size:2rem;
+    color:white;
+    opacity:0;
+    transform:translateY(20px);
+    transition:opacity 2s ease, transform 2s ease;
+    text-shadow:0 0 25px #ff33aa;
+    line-height:1.6;
+}
+.final{
+    position:absolute;
+    width:100%;
+    text-align:center;
+    bottom:15%;
+    font-size:2rem;
+    color:#ff99ff;
+    opacity:0;
+    transition:opacity 3s ease;
+    text-shadow:0 0 40px #ff66ff;
+}
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="text" id="text"></div>
+<div class="final" id="final"></div>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+/* ---------- ESTRELLAS CON PROFUNDIDAD ---------- */
+let starLayers=[[],[],[]];
+
+for(let l=0;l<3;l++){
+    for(let i=0;i<120;i++){
+        starLayers[l].push({
+            x:Math.random()*canvas.width,
+            y:Math.random()*canvas.height,
+            size:Math.random()*(l+1),
+            speed:(l+1)*0.1,
+            alpha:Math.random()
+        });
+    }
+}
+
+function drawStars(){
+    starLayers.forEach((layer,index)=>{
+        layer.forEach(s=>{
+            ctx.fillStyle="rgba(255,255,255,"+s.alpha+")";
+            ctx.beginPath();
+            ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+            ctx.fill();
+            s.y+=s.speed;
+            if(s.y>canvas.height) s.y=0;
+        });
+    });
+}
+
+/* ---------- NEBULOSA REALISTA ---------- */
+function drawNebula(){
+    let gradient=ctx.createRadialGradient(
+        canvas.width/2,canvas.height/2,100,
+        canvas.width/2,canvas.height/2,800
+    );
+    gradient.addColorStop(0,"rgba(255,0,150,0.15)");
+    gradient.addColorStop(0.3,"rgba(120,0,255,0.1)");
+    gradient.addColorStop(0.6,"rgba(0,100,255,0.08)");
+    gradient.addColorStop(1,"transparent");
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+/* ---------- ENERGÍA ELÉCTRICA ---------- */
+let energy=[];
+for(let i=0;i<200;i++){
+    energy.push({
+        x:Math.random()*canvas.width,
+        y:Math.random()*canvas.height,
+        vx:(Math.random()-0.5)*1.5,
+        vy:(Math.random()-0.5)*1.5
+    });
+}
+
+function drawEnergy(){
+    ctx.strokeStyle="rgba(255,100,255,0.2)";
+    ctx.lineWidth=1;
+    for(let i=0;i<energy.length;i++){
+        let p=energy[i];
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y);
+        ctx.lineTo(p.x+p.vx*4,p.y+p.vy*4);
+        ctx.stroke();
+
+        p.x+=p.vx;
+        p.y+=p.vy;
+
+        if(p.x<0||p.x>canvas.width) p.vx*=-1;
+        if(p.y<0||p.y>canvas.height) p.vy*=-1;
+    }
+}
+
+/* ---------- CORAZÓN EN FORMACIÓN ---------- */
+let heartPoints=[];
+let forming=false;
+let heartProgress=0;
+
+function generateHeart(){
+    heartPoints=[];
+    for(let t=0;t<Math.PI*2;t+=0.02){
+        let x=16*Math.pow(Math.sin(t),3);
+        let y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
+        heartPoints.push({
+            tx:canvas.width/2 + x*15,
+            ty:canvas.height/2 + y*15,
+            x:Math.random()*canvas.width,
+            y:Math.random()*canvas.height
+        });
+    }
+}
+
+function drawHeart(){
+    ctx.fillStyle="#ff33aa";
+    heartPoints.forEach(p=>{
+        if(heartProgress<1){
+            p.x += (p.tx-p.x)*0.02;
+            p.y += (p.ty-p.y)*0.02;
+        }
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,3,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    if(heartProgress>=1){
+        let pulse=1+Math.sin(Date.now()*0.005)*0.05;
+        ctx.save();
+        ctx.translate(canvas.width/2,canvas.height/2);
+        ctx.scale(pulse,pulse);
+        ctx.restore();
+    }
+}
+
+/* ---------- ANIMACIÓN ---------- */
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawStars();
+    drawNebula();
+    drawEnergy();
+
+    if(forming){
+        heartProgress+=0.005;
+        if(heartProgress>1) heartProgress=1;
+        drawHeart();
+    }
+
+    requestAnimationFrame(animate);
+}
+animate();
+
+/* ---------- TEXTO EN BLOQUES DE 2 LÍNEAS ---------- */
+const text=document.getElementById("text");
+const final=document.getElementById("final");
+
+const lines=[
+["Dime si me estoy","Volviendo loco"],
+["Dime por favor","Si a ti te pasa igual"],
+["Mi corazón atómico","En cuenta regresiva está"],
+["Parece que perdí el control","A mi ya no, ya no me importa nada"]
+];
+
+let index=0;
+
+function showNext(){
+    if(index<lines.length){
+        text.style.opacity=0;
+        text.style.transform="translateY(20px)";
+        setTimeout(()=>{
+            text.innerHTML=lines[index][0]+"<br>"+lines[index][1];
+            text.style.opacity=1;
+            text.style.transform="translateY(0px)";
+            index++;
+        },1500);
+    } else {
+        text.style.opacity=0;
+        setTimeout(()=>{
+            forming=true;
+            generateHeart();
+        },2000);
+
+        setTimeout(()=>{
+            final.innerHTML="Para mi psicóloga favorita, Jenni 💜";
+            final.style.opacity=1;
+        },6000);
+    }
+}
+
+setInterval(showNext,6000);
+showNext();
+</script>
+
+</body>
+</html>
